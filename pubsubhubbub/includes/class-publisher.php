@@ -23,12 +23,9 @@ class Publisher {
 	 *
 	 * @return void
 	 */
-	public static function publish_post( $post_id ) {
+	public static function publish_post( $post_id ): void {
 		// We want to notify the hub for every feed.
-		$feed_urls = self::get_feed_urls_by_post_id( $post_id );
-
-		// Publish them.
-		self::publish_to_hub( $feed_urls );
+		self::publish_to_hub( self::get_feed_urls_by_post_id( $post_id ) );
 	}
 
 	/**
@@ -38,11 +35,12 @@ class Publisher {
 	 *
 	 * @return void
 	 */
-	public static function publish_comment( $comment_id ) {
+	public static function publish_comment( $comment_id ): void {
 		// Get default comment-feeds.
-		$feed_urls   = array();
-		$feed_urls[] = \get_bloginfo( 'comments_atom_url' );
-		$feed_urls[] = \get_bloginfo( 'comments_rss2_url' );
+		$feed_urls = array(
+			\get_bloginfo( 'comments_atom_url' ),
+			\get_bloginfo( 'comments_rss2_url' ),
+		);
 
 		/**
 		 * Filter the list of comment feed URLs to publish to the hub.
@@ -81,25 +79,19 @@ class Publisher {
 			return new \WP_Error( 'missing_topic_url', \__( 'Please specify a topic url', 'pubsubhubbub' ) );
 		}
 
-		// Check that we're working with an array.
-		if ( ! \is_array( $topic_urls ) ) {
-			$topic_urls = array( $topic_urls );
-		}
-
 		// Set the mode to publish.
 		$post_string = 'hub.mode=publish';
 
 		// Loop through each topic url.
-		foreach ( $topic_urls as $topic_url ) {
+		foreach ( (array) $topic_urls as $topic_url ) {
 			// Lightweight check that we're actually working w/ a valid url.
 			if ( \preg_match( '|^https?://|i', $topic_url ) ) {
 				// Append the topic url parameters (URL-encoded per WebSub spec).
-				$post_string .= '&hub.url=' . \rawurlencode( $topic_url );
+				$post_string .= \sprintf( '&hub.url=%s', \rawurlencode( $topic_url ) );
 			}
 		}
 
-		$wp_version = \get_bloginfo( 'version' );
-		$user_agent = \apply_filters( 'http_headers_useragent', 'WordPress/' . $wp_version . '; ' . \get_bloginfo( 'url' ), $hub_url );
+		$user_agent = \apply_filters( 'http_headers_useragent', \sprintf( 'WordPress/%s; %s', \get_bloginfo( 'version' ), \get_bloginfo( 'url' ) ), $hub_url );
 
 		$args = array(
 			'timeout'             => 100,
@@ -113,7 +105,7 @@ class Publisher {
 		);
 
 		// Make the http post request.
-		return \wp_remote_post( $hub_url, $args );
+		return \wp_safe_remote_post( $hub_url, $args );
 	}
 
 	/**
@@ -123,7 +115,7 @@ class Publisher {
 	 *
 	 * @return void
 	 */
-	public static function publish_to_hub( $feed_urls ) {
+	public static function publish_to_hub( $feed_urls ): void {
 		// Remove dups (ie. they all point to feedburner).
 		$feed_urls = \array_unique( $feed_urls );
 
@@ -157,12 +149,8 @@ class Publisher {
 	public static function get_hubs() {
 		$endpoints = \get_option( 'pubsubhubbub_endpoints' );
 
-		// Fail with an empty array when option retrieval fails.
-		if ( ! $endpoints ) {
-			$hub_urls = Pubsubhubbub::DEFAULT_HUBS;
-		} else {
-			$hub_urls = \explode( PHP_EOL, $endpoints );
-		}
+		// Fall back to the default hubs when the option is empty.
+		$hub_urls = $endpoints ? \explode( PHP_EOL, $endpoints ) : Pubsubhubbub::DEFAULT_HUBS;
 
 		/**
 		 * Filter the list of hub URLs to publish updates to.
@@ -172,9 +160,7 @@ class Publisher {
 		 * @param array $hub_urls List of hub URLs.
 		 */
 		$hub_urls = \apply_filters_deprecated( 'pubsubhubbub_hub_urls', array( $hub_urls ), '4.0.0', 'websub_hub_urls' );
-		$hub_urls = \apply_filters( 'websub_hub_urls', $hub_urls );
-
-		return $hub_urls;
+		return \apply_filters( 'websub_hub_urls', $hub_urls );
 	}
 
 	/**
@@ -185,24 +171,20 @@ class Publisher {
 	 * @return array An array of feed URLs.
 	 */
 	public static function get_feed_urls_by_post_id( $post_id ) {
-		$post      = \get_post( $post_id );
-		$feed_urls = array();
+		$post       = \get_post( $post_id );
+		$tags       = \wp_get_post_tags( $post_id );
+		$categories = \wp_get_post_categories( $post_id );
+		$feed_urls  = array();
 
-		$feed_types = get_supported_feed_types();
-
-		foreach ( $feed_types as $feed_type ) {
+		foreach ( get_supported_feed_types() as $feed_type ) {
 			$feed_urls[] = \get_feed_link( $feed_type );
 
 			// Add tag-feeds.
-			$tags = \wp_get_post_tags( $post_id );
-
 			foreach ( $tags as $tag ) {
 				$feed_urls[] = \get_term_feed_link( $tag->term_id, 'post_tag', $feed_type );
 			}
 
 			// Add category-feeds.
-			$categories = \wp_get_post_categories( $post_id );
-
 			foreach ( $categories as $category ) {
 				$feed_urls[] = \get_term_feed_link( $category, 'category', $feed_type );
 			}
@@ -224,8 +206,6 @@ class Publisher {
 		 * @param int   $post_id   The post ID that triggered the publish.
 		 */
 		$feed_urls = \apply_filters_deprecated( 'pubsubhubbub_feed_urls', array( $feed_urls, $post_id ), '4.0.0', 'websub_feed_urls' );
-		$feed_urls = \apply_filters( 'websub_feed_urls', $feed_urls, $post_id );
-
-		return $feed_urls;
+		return \apply_filters( 'websub_feed_urls', $feed_urls, $post_id );
 	}
 }

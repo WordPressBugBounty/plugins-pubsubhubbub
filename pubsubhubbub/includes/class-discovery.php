@@ -23,7 +23,7 @@ class Discovery {
 	 *
 	 * @return void
 	 */
-	public static function add_atom_link_tag() {
+	public static function add_atom_link_tag(): void {
 		// Check if current url is one of the feed urls.
 		if ( ! show_discovery() ) {
 			return;
@@ -32,12 +32,12 @@ class Discovery {
 		$hub_urls = get_hubs();
 
 		foreach ( $hub_urls as $hub_url ) {
-			echo '<link rel="hub" href="' . \esc_url( $hub_url ) . '" />' . PHP_EOL;
+			\printf( '<link rel="hub" href="%s" />' . PHP_EOL, \esc_url( $hub_url ) );
 		}
 
 		// Add self link for WebSub discovery.
 		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- get_self_link() already escapes.
-		echo '<link rel="self" href="' . get_self_link() . '" />' . PHP_EOL;
+		\printf( '<link rel="self" href="%s" />' . PHP_EOL, get_self_link() );
 	}
 
 	/**
@@ -47,7 +47,7 @@ class Discovery {
 	 *
 	 * @return void
 	 */
-	public static function add_rss_link_tag() {
+	public static function add_rss_link_tag(): void {
 		// Check if current url is one of the feed urls.
 		if ( ! show_discovery() ) {
 			return;
@@ -56,12 +56,12 @@ class Discovery {
 		$hub_urls = get_hubs();
 
 		foreach ( $hub_urls as $hub_url ) {
-			echo '<atom:link rel="hub" href="' . \esc_url( $hub_url ) . '"/>' . PHP_EOL;
+			\printf( '<atom:link rel="hub" href="%s"/>' . PHP_EOL, \esc_url( $hub_url ) );
 		}
 
 		// Add self link for WebSub discovery.
 		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- get_self_link() already escapes.
-		echo '<atom:link rel="self" href="' . get_self_link() . '"/>' . PHP_EOL;
+		\printf( '<atom:link rel="self" href="%s"/>' . PHP_EOL, get_self_link() );
 	}
 
 	/**
@@ -69,7 +69,7 @@ class Discovery {
 	 *
 	 * @return void
 	 */
-	public static function add_rss_ns_link() {
+	public static function add_rss_ns_link(): void {
 		echo ' xmlns:atom="http://www.w3.org/2005/Atom" ' . PHP_EOL;
 	}
 
@@ -80,7 +80,7 @@ class Discovery {
 	 *
 	 * @return void
 	 */
-	public static function template_redirect() {
+	public static function template_redirect(): void {
 		// Check if current url is one of the feed urls.
 		if ( ! show_discovery() ) {
 			return;

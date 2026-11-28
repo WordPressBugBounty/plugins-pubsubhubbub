@@ -14,7 +14,7 @@ namespace Pubsubhubbub;
  *
  * @return void
  */
-function publish_to_hub( $feed_urls ) {
+function publish_to_hub( $feed_urls ): void {
 	Publisher::publish_to_hub( $feed_urls );
 }
 
@@ -35,8 +35,6 @@ function get_hubs() {
  * @return boolean
  */
 function show_discovery() {
-	$show_discovery = false;
-
 	/**
 	 * Filter the list of feed types that show WebSub discovery.
 	 *
@@ -57,13 +55,11 @@ function show_discovery() {
 	$supported_comment_feed_types = \apply_filters_deprecated( 'pubsubhubbub_show_discovery_for_comment_feed_types', array( get_supported_comment_feed_types() ), '4.0.0', 'websub_show_discovery_for_comment_feed_types' );
 	$supported_comment_feed_types = \apply_filters( 'websub_show_discovery_for_comment_feed_types', $supported_comment_feed_types );
 
-	if (
+	$show_discovery = (
 		( \is_feed( $supported_feed_types ) && ! \is_date() && ! \is_post_type_archive() && ! \is_singular() ) ||
 		( \is_feed( $supported_comment_feed_types ) && \is_singular() ) ||
 		( \is_home() && \current_theme_supports( 'microformats2' ) )
-	) {
-		$show_discovery = true;
-	}
+	);
 
 	/**
 	 * Filter whether to show WebSub discovery links.
@@ -73,9 +69,7 @@ function show_discovery() {
 	 * @param bool $show_discovery Whether to show discovery links.
 	 */
 	$show_discovery = \apply_filters_deprecated( 'pubsubhubbub_show_discovery', array( $show_discovery ), '4.0.0', 'websub_show_discovery' );
-	$show_discovery = \apply_filters( 'websub_show_discovery', $show_discovery );
-
-	return $show_discovery;
+	return \apply_filters( 'websub_show_discovery', $show_discovery );
 }
 
 /**
@@ -83,12 +77,13 @@ function show_discovery() {
  *
  * @return string The self link URL.
  */
-function get_self_link() {
-	$host = \wp_parse_url( \home_url() );
+function get_self_link(): string {
+	$home = \wp_parse_url( \home_url() );
+	$host = $home['host'] . ( isset( $home['port'] ) ? ':' . $home['port'] : '' );
 	// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-	$request_uri = isset( $_SERVER['REQUEST_URI'] ) ? \wp_unslash( $_SERVER['REQUEST_URI'] ) : '';
+	$request_uri = \wp_unslash( $_SERVER['REQUEST_URI'] ?? '' );
 
-	return \esc_url( \apply_filters( 'self_link', \set_url_scheme( 'http://' . $host['host'] . $request_uri ) ) );
+	return \esc_url( \apply_filters( 'self_link', \set_url_scheme( \sprintf( 'http://%s%s', $host, $request_uri ) ) ) );
 }
 
 /**
@@ -105,9 +100,7 @@ function get_supported_feed_types() {
 	 * @param array $feed_types List of supported feed types. Default: array( 'atom', 'rss2' ).
 	 */
 	$feed_types = \apply_filters_deprecated( 'pubsubhubbub_supported_feed_types', array( array( 'atom', 'rss2' ) ), '4.0.0', 'websub_supported_feed_types' );
-	$feed_types = \apply_filters( 'websub_supported_feed_types', $feed_types );
-
-	return $feed_types;
+	return \apply_filters( 'websub_supported_feed_types', $feed_types );
 }
 
 /**
@@ -124,7 +117,5 @@ function get_supported_comment_feed_types() {
 	 * @param array $feed_types List of supported comment feed types. Default: array( 'atom', 'rss2' ).
 	 */
 	$feed_types = \apply_filters_deprecated( 'pubsubhubbub_supported_comment_feed_types', array( array( 'atom', 'rss2' ) ), '4.0.0', 'websub_supported_comment_feed_types' );
-	$feed_types = \apply_filters( 'websub_supported_comment_feed_types', $feed_types );
-
-	return $feed_types;
+	return \apply_filters( 'websub_supported_comment_feed_types', $feed_types );
 }
